@@ -155,14 +155,13 @@ public enum BinaryDelimited {
         options: BinaryDecodingOptions = BinaryDecodingOptions()
     ) throws {
         let unsignedLength = try decodeVarint(stream)
-        if unsignedLength == 0 {
-            // The message was all defaults, nothing to actually read.
-            return
-        }
         guard unsignedLength <= 0x7fff_ffff else {
             // Adding a new case is a breaking change, reuse malformedProtobuf.
             throw BinaryDecodingError.malformedProtobuf
         }
+        // A zero length is a message that was all defaults, nothing to actually
+        // read; it still goes through `merge(serializedBytes:)` below so the
+        // `partial` check happens.
         let length = Int(unsignedLength)
 
         // TODO: Consider doing a version with getBuffer:length: if the InputStream

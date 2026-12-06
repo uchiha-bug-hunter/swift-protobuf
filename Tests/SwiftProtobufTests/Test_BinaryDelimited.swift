@@ -78,6 +78,35 @@ final class Test_BinaryDelimited: XCTestCase {
         assertParseFails(atEndOfStream: istream)
     }
 
+    func testZeroLengthMessageWithRequiredFields() {
+        // A zero length message holds nothing, but the `partial` check still
+        // applies, just like `SwiftProtoTesting_TestRequired(serializedBytes: [])`.
+        XCTAssertThrowsError(
+            try BinaryDelimited.parse(
+                messageType: SwiftProtoTesting_TestRequired.self,
+                from: openInputStream([0])
+            )
+        ) { error in
+            XCTAssertEqual(error as! BinaryDecodingError, .missingRequiredFields)
+        }
+
+        var msg = SwiftProtoTesting_TestRequired()
+        XCTAssertThrowsError(
+            try BinaryDelimited.merge(into: &msg, from: openInputStream([0]))
+        ) { error in
+            XCTAssertEqual(error as! BinaryDecodingError, .missingRequiredFields)
+        }
+
+        // `partial: true` opts out of the check.
+        XCTAssertNoThrow(
+            try BinaryDelimited.parse(
+                messageType: SwiftProtoTesting_TestRequired.self,
+                from: openInputStream([0]),
+                partial: true
+            )
+        )
+    }
+
     func testNoDataForMessage() {
         let istream = openInputStream([0x96, 0x01])
 
